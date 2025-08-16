@@ -1,0 +1,17 @@
+# Node
+node_modules/
+npm-debug.log
+
+# Env
+.env
+
+# Prisma
+prisma/client/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int            @id @default(autoincrement())
+  name      String
+  email     String         @unique
+  password  String
+  role      Role
+  products  Product[]      @relation("SupplierProducts")
+  orders    Order[]        @relation("BuyerOrders")
+  histories OrderHistory[] @relation("UserHistories")
+}
+
+model Product {
+  id               Int         @id @default(autoincrement())
+  name             String
+  description      String?
+  price            Float
+  unitOfMeasure    String
+  conversionUnit   String?
+  conversionFactor Float?
+  stock            Float
+  supplierId       Int
+  supplier         User        @relation("SupplierProducts", fields: [supplierId], references: [id])
+  orderItems       OrderItem[]
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  buyerId   Int
+  buyer     User        @relation("BuyerOrders", fields: [buyerId], references: [id])
+  status    OrderStatus @default(PENDING)
+  total     Float       @default(0)
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+
+  histories OrderHistory[]
+}
+
+model OrderItem {
+  id           Int     @id @default(autoincrement())
+  orderId      Int
+  productId    Int
+  quantity     Float // in the ordered unit
+  unit         String // gm, kg, ml, litre
+  baseQuantity Float // always converted to base unit
+  price        Float // subtotal for this item
+  order        Order   @relation(fields: [orderId], references: [id])
+  product      Product @relation(fields: [productId], references: [id])
+}
+
+model OrderHistory {
+  id          Int      @id @default(autoincrement())
+  order       Order    @relation(fields: [orderId], references: [id])
+  orderId     Int
+  status      String
+  changedAt   DateTime @default(now())
+  changedBy   User     @relation("UserHistories", fields: [changedById], references: [id])
+  changedById Int
+}
+
+enum Role {
+  ADMIN
+  SUPPLIER
+  BUYER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
